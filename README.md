@@ -87,8 +87,11 @@ Windows.
 - **Done:** config/theme/layout/motion engine (upstream code), Linux platform layer
   (gsettings, clipboard, app list/launch, disk, network, wallpaper), Open-Meteo
   weather + geocoding client, GTK CSS theme generator (wallpaper accent → glass palette),
+  first visible bar — glass islands with app menu, live clock and weather, right-click
+  to quit; docks edge-full-width on wlroots compositors (Sway, Wayfire, Hyprland),
   `.deb` packaging (`packaging/build-deb.sh`)
-- **In progress:** GTK 4 shell — bar islands, pill, home panel
+- **In progress:** pill, home panel; docking on GNOME — mutter ignores the layer-shell
+  protocol, so there the bar shows as a floating window until a GNOME-side solution lands
 - **Planned:** autostart, global shortcuts, per-monitor placement
 
 Not affiliated with or endorsed by the upstream Smooth project.

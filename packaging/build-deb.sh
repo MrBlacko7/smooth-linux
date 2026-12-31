@@ -2,7 +2,7 @@
 # Build a .deb from a release build. Run from the repo root after
 # `cargo build --release`. Output: smooth_<version>_amd64.deb
 set -e
-VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+VERSION=$(grep -m1 '^version' crates/linux/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 if [ ! -f target/release/smooth ]; then
     echo "target/release/smooth not found — run 'cargo build --release' first" >&2
     exit 1

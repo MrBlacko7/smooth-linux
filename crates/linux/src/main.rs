@@ -8,8 +8,10 @@
 
 mod css;
 mod sys;
+mod ui;
 mod web;
 
+use gtk::prelude::*;
 use smooth_core::config::Config;
 use smooth_shapes::color::{rgb, Palette};
 use std::path::PathBuf;
@@ -56,11 +58,12 @@ fn main() {
             );
         }
         _ => {
-            println!(
-                "smooth {} (linux port) — work in progress",
-                env!("CARGO_PKG_VERSION")
-            );
-            println!("usage: smooth [--check | --version]");
+            let cfg = Config::load(&config_path());
+            let app = gtk::Application::builder()
+                .application_id("dev.smooth.linux")
+                .build();
+            app.connect_activate(move |app| ui::show_bar(app, &cfg));
+            app.run();
         }
     }
 }
