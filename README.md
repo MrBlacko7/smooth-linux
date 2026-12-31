@@ -59,6 +59,13 @@ cargo build --release          # or: cargo build --profile fast
 If `cargo build` says "could not find `Cargo.toml`", you are not in the repo
 directory — `cd` into the folder you cloned.
 
+### Installing as a package
+
+```sh
+./packaging/build-deb.sh                 # after cargo build --release
+sudo apt install ./smooth_*_amd64.deb   # installs /usr/bin/smooth
+```
+
 Optional runtime helpers the shell uses when present: `playerctl` (media keys),
 `wl-clipboard`/`xclip` (clipboard), `brightnessctl`, `pactl`.
 
@@ -79,8 +86,9 @@ Windows.
 
 - **Done:** config/theme/layout/motion engine (upstream code), Linux platform layer
   (gsettings, clipboard, app list/launch, disk, network, wallpaper), Open-Meteo
-  weather + geocoding client, GTK CSS theme generator (wallpaper accent → glass palette)
+  weather + geocoding client, GTK CSS theme generator (wallpaper accent → glass palette),
+  `.deb` packaging (`packaging/build-deb.sh`)
 - **In progress:** GTK 4 shell — bar islands, pill, home panel
-- **Planned:** `.deb` packaging, autostart, global shortcuts, per-monitor placement
+- **Planned:** autostart, global shortcuts, per-monitor placement
 
 Not affiliated with or endorsed by the upstream Smooth project.
