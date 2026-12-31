@@ -1,0 +1,24 @@
+[package]
+name = "smooth-linux"
+description = "Smooth for Linux: a floating bar of glass islands and a pill that turns into whatever you need"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "smooth"
+path = "src/main.rs"
+
+[dependencies]
+smooth-core.workspace = true
+smooth-shapes.workspace = true
+smooth-motion.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+gtk = { version = "0.9", package = "gtk4" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+ureq = { version = "2", features = ["json"] }
+libc = "0.2"

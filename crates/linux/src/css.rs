@@ -1,0 +1,129 @@
+//! The look: Smooth's palette (from `smooth-shapes`, the very code the Windows build paints with) turned
+//! into a GTK style sheet. Windows has DWM for real glass; GTK has translucent tinted panels, rounded
+//! corners, rims and shadows — the closest same-look equivalent.
+
+use smooth_core::config::{Border, Glass, Look};
+use smooth_shapes::color::{Color, Palette};
+
+fn rgba(c: Color) -> String {
+    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!(
+        "rgba({}, {}, {}, {:.3})",
+        q(c.r),
+        q(c.g),
+        q(c.b),
+        c.a.clamp(0.0, 1.0)
+    )
+}
+
+/// `radius` in pixels for islands and panels; the pill is always a full capsule.
+pub fn sheet(p: &Palette, look: &Look, radius: f32, font_px: f32) -> String {
+    let solid = matches!(look.glass, Glass::Solid);
+    let (bg0, bg1) = if solid {
+        (rgba(p.solid), rgba(p.solid))
+    } else {
+        (rgba(p.tint.0), rgba(p.tint.1))
+    };
+    let hover = if solid { rgba(p.raised) } else { rgba(p.glow) };
+    let border = match look.border {
+        Border::Off => "none".to_string(),
+        Border::Clear => format!("1px solid {}", rgba(p.rim.0.alpha(0.55))),
+        Border::Normal => format!("1px solid {}", rgba(p.rim.1.alpha(0.8))),
+    };
+    let shadow_a = (look.shadows.clamp(0.0, 100.0) / 100.0) * 0.45;
+    let shadow = if shadow_a > 0.01 {
+        format!("box-shadow: 0 4px 16px rgba(0, 0, 0, {shadow_a:.2}), 0 1px 4px rgba(0, 0, 0, {:.2});", shadow_a * 0.6)
+    } else {
+        String::new()
+    };
+    let edge = match p.edge {
+        Some(e) => format!("outline: 1px solid {};", rgba(e)),
+        None => String::new(),
+    };
+    let font = if look.font.trim().is_empty() {
+        String::new()
+    } else {
+        format!("font-family: '{}', sans-serif;", look.font.trim())
+    };
+
+    format!(
+        r#"
+window {{ background: transparent; {font} }}
+window.smooth-bar {{ background: transparent; }}
+.island {{
+  background: linear-gradient(180deg, {bg0}, {bg1});
+  border-radius: {radius}px;
+  border: {border};
+  {shadow}
+  {edge}
+  color: {text};
+  padding: 3px 10px;
+  font-size: {fontpx}px;
+}}
+.island:hover {{ background: linear-gradient(180deg, {hover}, {bg1}); }}
+.island-label {{ color: {text}; }}
+.island-dim {{ color: {dim}; font-size: {smallpx}px; }}
+.pill {{ border-radius: 999px; padding: 3px 16px; }}
+.pill-dot {{ font-size: {fontpx}px; }}
+.panel {{
+  background: linear-gradient(180deg, {bg0}, {bg1});
+  border-radius: {radius}px;
+  border: {border};
+  {shadow}
+  color: {text};
+}}
+.panel-title {{ color: {dim}; font-size: {smallpx}px; font-weight: 600; }}
+button.flat {{
+  background: transparent; border: none; box-shadow: none; outline: none;
+  color: {text}; border-radius: {radius}px; padding: 4px 8px;
+}}
+button.flat:hover {{ background: {hover}; }}
+button.suggested {{ background: {accent}; color: {on_accent}; }}
+entry {{
+  background: {well}; color: {text}; border: 1px solid {line};
+  border-radius: {radius}px; box-shadow: none; padding: 6px 10px; caret-color: {accent};
+}}
+entry:focus {{ border-color: {accent}; }}
+scale trough {{ background: {track}; border-radius: 999px; min-height: 6px; border: none; }}
+scale highlight {{ background: {accent}; border-radius: 999px; }}
+scale slider {{ background: {text}; border-radius: 999px; min-width: 14px; min-height: 14px; border: none; margin: -5px; }}
+levelbar {{ min-height: 5px; }}
+levelbar block {{ border-radius: 999px; min-width: 5px; }}
+levelbar block.filled {{ background: {accent}; }}
+levelbar block.empty {{ background: {track}; }}
+levelbar block.full {{ background: {accent}; }}
+levelbar.low block.filled {{ background: {good}; }}
+levelbar.high block.filled {{ background: {warn}; }}
+levelbar.critical block.filled {{ background: {bad}; }}
+.row {{ border-radius: {radius}px; padding: 6px 10px; color: {text}; }}
+.row:hover {{ background: {hover}; }}
+.row.sel {{ background: {accent}; color: {on_accent}; }}
+.tile {{
+  background: {well}; border-radius: {radius}px; border: {border};
+  color: {text}; min-width: 96px; min-height: 72px; padding: 8px;
+}}
+.tile:hover {{ background: {hover}; }}
+.tile.on {{ background: {accent}; color: {on_accent}; }}
+.tile.off {{ opacity: 0.45; }}
+.section {{ margin: 6px 0; }}
+.meter-track {{ background: {track}; border-radius: 999px; min-height: 5px; }}
+.meter-fill {{ background: {accent}; border-radius: 999px; min-height: 5px; }}
+.toast {{ color: {text}; }}
+scrollbar {{ background: transparent; }}
+scrollbar slider {{ background: {line}; border-radius: 999px; min-width: 5px; }}
+"#,
+        radius = radius.round(),
+        fontpx = font_px.round(),
+        smallpx = (font_px * 0.82).round(),
+        text = rgba(p.text),
+        dim = rgba(p.dim),
+        well = rgba(p.well),
+        track = rgba(p.track),
+        line = rgba(p.line),
+        accent = rgba(p.accent),
+        on_accent = rgba(p.on_accent),
+        good = rgba(p.good),
+        warn = rgba(p.warn),
+        bad = rgba(p.bad),
+    )
+}
