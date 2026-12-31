@@ -6,7 +6,7 @@ use gtk4_layer_shell::{Edge as LEdge, KeyboardMode, Layer, LayerShell};
 use smooth_core::config::{Config, Edge, Theme};
 use smooth_shapes::color::{self, Color, Palette};
 
-use crate::{css, sys, web};
+use crate::{css, stats, sys, web};
 
 const BAR_H: i32 = 46;
 
@@ -77,6 +77,7 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
         .orientation(gtk::Orientation::Horizontal)
         .spacing(8)
         .build();
+    root.add_css_class("bar-sheet");
 
     // Left island: the menu, opening the app list.
     let menu = gtk::Button::with_label("⊞ Smooth");
@@ -113,6 +114,47 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
     let clock2 = clock.clone();
     std::mem::forget(gtk::glib::timeout_add_seconds_local(1, move || {
         clock2.set_text(&chrono::Local::now().format("%a %d %b   %H:%M").to_string());
+        gtk::glib::ControlFlow::Continue
+    }));
+
+    // System islands: CPU, memory, disk, network — the load islands of the Windows bar,
+    // sampled every two seconds from /proc and statfs.
+    let cpu_l = gtk::Label::new(None);
+    cpu_l.add_css_class("island");
+    cpu_l.set_text("CPU –");
+    let mem_l = gtk::Label::new(None);
+    mem_l.add_css_class("island");
+    mem_l.set_text("MEM –");
+    let disk_l = gtk::Label::new(None);
+    disk_l.add_css_class("island");
+    disk_l.set_text("DISK –");
+    let net_l = gtk::Label::new(None);
+    net_l.add_css_class("island");
+    net_l.set_text("↓– ↑–");
+    root.append(&cpu_l);
+    root.append(&mem_l);
+    root.append(&disk_l);
+    root.append(&net_l);
+    let mut cpu_s = stats::Cpu::new();
+    let mut net_s = stats::Net::new();
+    let (c2, m2, d2, n2) = (cpu_l.clone(), mem_l.clone(), disk_l.clone(), net_l.clone());
+    std::mem::forget(gtk::glib::timeout_add_seconds_local(2, move || {
+        if let Some(p) = cpu_s.percent() {
+            c2.set_text(&format!("CPU {p:.0}%"));
+        }
+        if let Some(m) = stats::mem_percent() {
+            m2.set_text(&format!("MEM {m:.0}%"));
+        }
+        if let Some(d) = stats::disk_percent("/") {
+            d2.set_text(&format!("DISK {d:.0}%"));
+        }
+        if let Some((down, up)) = net_s.rates() {
+            n2.set_text(&format!(
+                "↓ {}  ↑ {}",
+                stats::human(down),
+                stats::human(up)
+            ));
+        }
         gtk::glib::ControlFlow::Continue
     }));
 

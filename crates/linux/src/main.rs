@@ -7,6 +7,7 @@
 #![allow(dead_code)] // the UI modules are wired up incrementally
 
 mod css;
+mod stats;
 mod sys;
 mod ui;
 mod web;

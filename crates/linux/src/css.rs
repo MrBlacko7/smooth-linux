@@ -61,6 +61,14 @@ window.smooth-bar {{ background: transparent; }}
   font-size: {fontpx}px;
 }}
 .island:hover {{ background: linear-gradient(180deg, {hover}, {bg1}); }}
+.bar-sheet {{
+  background: linear-gradient(180deg, {bg0}, {bg1});
+  border-radius: {radius}px;
+  border: {border};
+  {shadow}
+  {edge}
+  padding: 4px 8px;
+}}
 .island-label {{ color: {text}; }}
 .island-dim {{ color: {dim}; font-size: {smallpx}px; }}
 .pill {{ border-radius: 999px; padding: 3px 16px; }}

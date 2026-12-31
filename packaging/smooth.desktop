@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Smooth
+Comment=Smooth bar for Linux (port of fursonek/smooth)
+Exec=/usr/bin/smooth
+Terminal=false
+X-GNOME-Autostart-enabled=true

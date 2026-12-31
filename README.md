@@ -66,6 +66,12 @@ directory — `cd` into the folder you cloned.
 sudo apt install ./smooth_*_amd64.deb   # installs /usr/bin/smooth
 ```
 
+To start the bar at login, copy the desktop entry into your autostart folder:
+
+```sh
+mkdir -p ~/.config/autostart && cp packaging/smooth.desktop ~/.config/autostart/
+```
+
 Optional runtime helpers the shell uses when present: `playerctl` (media keys),
 `wl-clipboard`/`xclip` (clipboard), `brightnessctl`, `pactl`.
 
