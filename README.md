@@ -43,12 +43,21 @@ upstream at version 0.7.1; all Linux-specific code is new and lives in `crates/l
 ## Building
 
 ```sh
-# GTK 4 development files (Debian/Ubuntu/Zorin)
+# 1. Get the code
+git clone https://github.com/MrBlacko7/smooth-linux.git
+cd smooth-linux
+
+# 2. GTK 4 development files (Debian/Ubuntu/Zorin)
 sudo apt install libgtk-4-dev
 
+# 3. Build and smoke-test — run these from the repo root
+#    (the directory containing Cargo.toml)
 cargo build --release          # or: cargo build --profile fast
 ./target/release/smooth --check
 ```
+
+If `cargo build` says "could not find `Cargo.toml`", you are not in the repo
+directory — `cd` into the folder you cloned.
 
 Optional runtime helpers the shell uses when present: `playerctl` (media keys),
 `wl-clipboard`/`xclip` (clipboard), `brightnessctl`, `pactl`.
