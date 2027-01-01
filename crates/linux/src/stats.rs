@@ -123,6 +123,43 @@ impl Net {
     }
 }
 
+/// Memory in use, human-sized: `27.0 GB`, the way the screenshot's memory island says it.
+pub fn mem_used_human() -> Option<String> {
+    let info = fs::read_to_string("/proc/meminfo").ok()?;
+    let mut total = 0.0f64;
+    let mut avail = 0.0f64;
+    for line in info.lines() {
+        if let Some(rest) = line.strip_prefix("MemTotal:") {
+            total = rest.trim().trim_end_matches(" kB").parse().unwrap_or(0.0);
+        } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+            avail = rest.trim().trim_end_matches(" kB").parse().unwrap_or(0.0);
+        }
+    }
+    if total <= 0.0 {
+        return None;
+    }
+    Some(human((total - avail) * 1024.0))
+}
+
+/// Free bytes of the filesystem holding `path`.
+pub fn disk_free_bytes(path: &str) -> Option<u64> {
+    use std::ffi::CString;
+    use std::mem::zeroed;
+    let c_path = CString::new(path).ok()?;
+    // SAFETY: statvfs takes a NUL-terminated path; the struct is initialised by the call.
+    let mut st: libc::statvfs = unsafe { zeroed() };
+    let rc = unsafe { libc::statvfs(c_path.as_ptr(), &mut st) };
+    if rc != 0 {
+        return None;
+    }
+    Some(st.f_bavail.saturating_mul(st.f_frsize) as u64)
+}
+
+/// The disk island: `295 GB free`, the screenshot's words.
+pub fn disk_free_human(path: &str) -> Option<String> {
+    Some(format!("{} free", human(disk_free_bytes(path)? as f64)))
+}
+
 /// Human bytes: 1.2 K, 340 M, 2.1 G.
 pub fn human(bytes: f64) -> String {
     if bytes < 1024.0 {

@@ -117,6 +117,47 @@ levelbar.critical block.filled {{ background: {bad}; }}
 .meter-track {{ background: {track}; border-radius: 999px; min-height: 5px; }}
 .meter-fill {{ background: {accent}; border-radius: 999px; min-height: 5px; }}
 .toast {{ color: {text}; }}
+.card {{
+  background: {well}; border-radius: {radius}px; border: {border};
+  color: {text}; padding: 10px;
+}}
+.chip {{
+  background: {well}; color: {text}; border: {border};
+  border-radius: 999px; padding: 2px 12px; font-size: {smallpx}px;
+}}
+.chip:hover {{ background: {hover}; }}
+.art {{
+  background: linear-gradient(135deg, {accent}, {bg1});
+  border-radius: {radius}px; min-width: 56px; min-height: 56px;
+  font-size: 22px; color: {on_accent};
+}}
+.clock {{ font-size: 30px; font-weight: 700; color: {text}; }}
+.cal-day {{
+  min-width: 30px; min-height: 30px; border-radius: 999px;
+  color: {text}; font-size: {smallpx}px;
+}}
+.cal-today {{ background: {accent}; color: {on_accent}; font-weight: 700; }}
+.qs-tile {{
+  background: {well}; border-radius: {radius}px; border: {border};
+  color: {text}; min-height: 52px; padding: 6px 10px;
+}}
+.qs-tile:hover {{ background: {hover}; }}
+.qs-ico {{
+  min-width: 34px; min-height: 34px; border-radius: 999px;
+  background: {track}; font-size: 15px;
+}}
+.qs-grid {{
+  background: {well}; border-radius: {radius}px; border: {border};
+  color: {text}; min-width: 76px; min-height: 62px; padding: 6px 4px;
+}}
+.qs-grid:hover {{ background: {hover}; }}
+.qs-grid.on {{ background: {accent}; color: {on_accent}; }}
+.avatar {{
+  min-width: 30px; min-height: 30px; border-radius: 999px;
+  background: {accent}; color: {on_accent}; font-weight: 700;
+}}
+.event-time {{ color: {accent}; font-weight: 600; }}
+.progress {{ min-height: 4px; }}
 scrollbar {{ background: transparent; }}
 scrollbar slider {{ background: {line}; border-radius: 999px; min-width: 5px; }}
 "#,

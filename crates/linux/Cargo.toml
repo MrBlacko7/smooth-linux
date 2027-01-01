@@ -1,7 +1,7 @@
 [package]
 name = "smooth-linux"
 description = "Smooth for Linux: a floating bar of glass islands and a pill that turns into whatever you need"
-version = "0.7.3"
+version = "0.7.4"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
