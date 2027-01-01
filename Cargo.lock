@@ -1097,7 +1097,6 @@ dependencies = [
  "serde",
  "serde_json",
  "smooth-core",
- "smooth-motion",
  "smooth-shapes",
  "toml 0.9.12+spec-1.1.0",
  "ureq",

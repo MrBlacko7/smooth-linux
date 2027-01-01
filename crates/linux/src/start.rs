@@ -46,11 +46,10 @@ fn app_tile(info: &gtk::gio::AppInfo, name: &str) -> gtk::Box {
     tile
 }
 
-pub fn show(app: &gtk::Application, sheet: String) {
+pub fn show(sheet: String) {
     let cfg = Config::load(&crate::config_path());
 
-    let win = gtk::ApplicationWindow::builder()
-        .application(app)
+    let win = gtk::Window::builder()
         .title("Smooth")
         .build();
     win.set_decorated(false);
@@ -212,7 +211,6 @@ pub fn show(app: &gtk::Application, sheet: String) {
     fill("");
     root.append(&flow);
 
-    let search2 = search.clone();
     let fill2 = fill.clone();
     search.connect_changed(move |e| {
         let t = e.text().to_string();
@@ -270,9 +268,8 @@ pub fn show(app: &gtk::Application, sheet: String) {
     let gear = gtk::Button::with_label("⚙");
     gear.add_css_class("flat");
     gear.set_tooltip_text(Some("Smooth settings"));
-    let app_g = app.clone();
     let sheet_g = sheet.clone();
-    gear.connect_clicked(move |_| settings::show(&app_g, sheet_g.clone()));
+    gear.connect_clicked(move |_| settings::show(sheet_g.clone()));
     foot.append(&gear);
 
     let moon = gtk::Button::with_label("☾");
@@ -286,17 +283,15 @@ pub fn show(app: &gtk::Application, sheet: String) {
     let home_btn = gtk::Button::with_label("⌂");
     home_btn.add_css_class("flat");
     home_btn.set_tooltip_text(Some("Home panel"));
-    let app_h = app.clone();
     let sheet_h = sheet.clone();
-    home_btn.connect_clicked(move |_| panel::show(&app_h, sheet_h.clone(), false));
+    home_btn.connect_clicked(move |_| panel::show(sheet_h.clone(), false));
     foot.append(&home_btn);
 
     let quick_btn = gtk::Button::with_label("⚡");
     quick_btn.add_css_class("flat");
     quick_btn.set_tooltip_text(Some("Quick settings"));
-    let app_q = app.clone();
     let sheet_q = sheet.clone();
-    quick_btn.connect_clicked(move |_| quick::show(&app_q, sheet_q.clone()));
+    quick_btn.connect_clicked(move |_| quick::show(sheet_q.clone()));
     foot.append(&quick_btn);
 
     let power_btn = gtk::Button::with_label("⏻");
@@ -327,4 +322,8 @@ pub fn show(app: &gtk::Application, sheet: String) {
 
     win.present();
     search.grab_focus();
+    let loop_ = gtk::glib::MainLoop::new(None, false);
+    let l2 = loop_.clone();
+    win.connect_destroy(move |_| l2.quit());
+    loop_.run();
 }

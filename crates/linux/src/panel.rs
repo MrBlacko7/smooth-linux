@@ -237,9 +237,8 @@ fn clear_box(b: &gtk::Box, held: &Rc<RefCell<Vec<gtk::Widget>>>) {
 }
 
 /// Open the home panel. `clip_first` selects the stash tab, the way Win+V does.
-pub fn show(app: &gtk::Application, sheet: String, clip_first: bool) {
-    let win = gtk::ApplicationWindow::builder()
-        .application(app)
+pub fn show(sheet: String, clip_first: bool) {
+    let win = gtk::Window::builder()
         .title("Smooth")
         .build();
     win.set_decorated(false);
@@ -605,7 +604,7 @@ pub fn show(app: &gtk::Application, sheet: String, clip_first: bool) {
             let first = *m.borrow();
             ml.set_text(&first.format("%B %Y").to_string());
             let today = chrono::Local::now().date_naive();
-            let mut row = 1;
+            let row = 1;
             let _ = row;
             for (i, wd) in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].iter().enumerate() {
                 let l = gtk::Label::new(Some(wd));
@@ -745,7 +744,6 @@ pub fn show(app: &gtk::Application, sheet: String, clip_first: bool) {
     };
     let add_ev2 = add_ev.clone();
     ev_add.connect_clicked(move |_| add_ev2());
-    let ev3 = ev_entry.clone();
     let add_ev3 = add_ev.clone();
     ev_entry.connect_activate(move |_| add_ev3());
     rebuild_events();
@@ -775,6 +773,10 @@ pub fn show(app: &gtk::Application, sheet: String, clip_first: bool) {
     }));
 
     win.present();
+    let loop_ = gtk::glib::MainLoop::new(None, false);
+    let l2 = loop_.clone();
+    win.connect_destroy(move |_| l2.quit());
+    loop_.run();
 }
 
 fn clear_grid(g: &gtk::Grid, held: &Rc<RefCell<Vec<gtk::Widget>>>) {

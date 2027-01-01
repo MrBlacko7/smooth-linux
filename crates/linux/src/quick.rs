@@ -281,11 +281,10 @@ fn sub_of(t: Tile) -> String {
     }
 }
 
-pub fn show(app: &gtk::Application, sheet: String) {
+pub fn show(sheet: String) {
     let cfg = Config::load(&crate::config_path());
 
-    let win = gtk::ApplicationWindow::builder()
-        .application(app)
+    let win = gtk::Window::builder()
         .title("Smooth")
         .build();
     win.set_decorated(false);
@@ -488,12 +487,16 @@ pub fn show(app: &gtk::Application, sheet: String) {
     }));
 
     win.present();
+    let loop_ = gtk::glib::MainLoop::new(None, false);
+    let l2 = loop_.clone();
+    win.connect_destroy(move |_| l2.quit());
+    loop_.run();
 }
 
 // The settings window is reachable from here too, the way the quick panel's gear would be.
 #[allow(dead_code)]
-fn open_settings(app: &gtk::Application) {
+fn open_settings() {
     let cfg = Config::load(&crate::config_path());
     let sheet = crate::ui::sheet_for(&cfg);
-    settings::show(app, sheet);
+    settings::show(sheet);
 }

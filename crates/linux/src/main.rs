@@ -94,38 +94,36 @@ fn main() {
         Some("--settings") => {
             let cfg = Config::load(&config_path());
             let sheet = ui::sheet_for(&cfg);
-            let app = gtk::Application::builder()
-                .application_id("dev.smooth.linux")
-                .build();
-            app.connect_activate(move |app| settings::show(app, sheet.clone()));
-            app.run();
+            // Panels run as plain windows with their own main loop: GApplication would
+            // parse the command line and refuse the extra option while the bar runs.
+            if gtk::init().is_err() {
+                return;
+            }
+            settings::show(sheet);
         }
         Some("--quick") => {
             let cfg = Config::load(&config_path());
             let sheet = ui::sheet_for(&cfg);
-            let app = gtk::Application::builder()
-                .application_id("dev.smooth.linux")
-                .build();
-            app.connect_activate(move |app| quick::show(app, sheet.clone()));
-            app.run();
+            if gtk::init().is_err() {
+                return;
+            }
+            quick::show(sheet);
         }
         Some("--start") => {
             let cfg = Config::load(&config_path());
             let sheet = ui::sheet_for(&cfg);
-            let app = gtk::Application::builder()
-                .application_id("dev.smooth.linux")
-                .build();
-            app.connect_activate(move |app| start::show(app, sheet.clone()));
-            app.run();
+            if gtk::init().is_err() {
+                return;
+            }
+            start::show(sheet);
         }
         Some("--panel") | Some("--clip") => {
             let cfg = Config::load(&config_path());
             let sheet = ui::sheet_for(&cfg);
-            let app = gtk::Application::builder()
-                .application_id("dev.smooth.linux")
-                .build();
-            app.connect_activate(move |app| panel::show(app, sheet.clone(), true));
-            app.run();
+            if gtk::init().is_err() {
+                return;
+            }
+            panel::show(sheet, true);
         }
         _ => {
             ensure_clip_hotkey();

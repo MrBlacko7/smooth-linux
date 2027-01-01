@@ -34,11 +34,10 @@ fn row(text: &str, widget: &impl IsA<gtk::Widget>) -> gtk::Box {
     b
 }
 
-pub fn show(app: &gtk::Application, sheet: String) {
+pub fn show(sheet: String) {
     let cfg = Config::load(&config_path());
 
-    let win = gtk::ApplicationWindow::builder()
-        .application(app)
+    let win = gtk::Window::builder()
         .title("Smooth settings")
         .build();
     win.set_decorated(false);
@@ -625,4 +624,8 @@ pub fn show(app: &gtk::Application, sheet: String) {
     });
 
     win.present();
+    let loop_ = gtk::glib::MainLoop::new(None, false);
+    let l2 = loop_.clone();
+    win.connect_destroy(move |_| l2.quit());
+    loop_.run();
 }

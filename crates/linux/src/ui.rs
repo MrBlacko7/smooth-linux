@@ -138,10 +138,9 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
     menu.add_css_class("flat");
     menu.add_css_class("island");
     menu.set_tooltip_text(Some("Start"));
-    let app_m = app.clone();
     let sheet_m = sheet.clone();
     menu.connect_clicked(move |_| {
-        start::show(&app_m, sheet_m.clone());
+        start::show(sheet_m.clone());
     });
     left.append(&menu);
 
@@ -172,7 +171,7 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
                 cr.line_to(x, y);
             }
         }
-        cr.stroke();
+        let _ = cr.stroke();
     });
     let cpu_island = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     cpu_island.add_css_class("island");
@@ -197,7 +196,7 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
             st.track.3 as f64,
         );
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
-        cr.stroke();
+        let _ = cr.stroke();
         let frac = (st.mem as f64 / 100.0).clamp(0.0, 1.0);
         if frac > 0.0 {
             cr.set_source_rgba(
@@ -207,7 +206,7 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
                 0.95,
             );
             cr.arc(cx, cy, r, -std::f64::consts::TAU / 4.0, -std::f64::consts::TAU / 4.0 + std::f64::consts::TAU * frac);
-            cr.stroke();
+            let _ = cr.stroke();
         }
     });
     let mem_island = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -243,7 +242,6 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
     left.append(&bat_island);
     let _ = bat_l;
 
-    let clock_l = gtk::Label::new(None);
     let clock_island = gtk::Label::new(None);
     clock_island.add_css_class("island");
     left.append(&clock_island);
@@ -257,10 +255,9 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
     pill.set_halign(gtk::Align::Center);
     let click = gtk::GestureClick::new();
     click.set_button(1);
-    let app2 = app.clone();
     let sheet2 = sheet.clone();
     click.connect_pressed(move |_, _, _, _| {
-        panel::show(&app2, sheet2.clone(), false);
+        panel::show(sheet2.clone(), false);
     });
     pill.add_controller(click);
     root.append(&pill);
@@ -451,10 +448,10 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
         let app_b = app.clone();
         let sheet_b = sheet.clone();
         b.connect_clicked(move |_| match act {
-            0 => panel::show(&app_b, sheet_b.clone(), false),
-            1 => quick::show(&app_b, sheet_b.clone()),
-            2 => start::show(&app_b, sheet_b.clone()),
-            3 => settings::show(&app_b, sheet_b.clone()),
+            0 => panel::show(sheet_b.clone(), false),
+            1 => quick::show(sheet_b.clone()),
+            2 => start::show(sheet_b.clone()),
+            3 => settings::show(sheet_b.clone()),
             _ => app_b.quit(),
         });
         list.append(&b);
