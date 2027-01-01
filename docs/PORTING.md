@@ -88,7 +88,23 @@ Not yet wired; intended layout:
 
 ## Verification status
 
-- `cargo check` green for all four crates on Linux (rustc 1.90+, GTK 4.14.5).
+- `cargo build --profile release` green, zero warnings (rustc 1.90+, GTK 4.14.5).
 - `smooth --check` boots config + palette + platform layer.
-- The GTK shell UI (bar, pill, panels) is not yet rendered; that is the next work
-  package.
+- Bar, quick settings, Start and the home panel all render and run live on
+  Zorin/GNOME Wayland (verified by screenshot, 2027-01-01).
+
+## Live notes (2027-01-01, Zorin/GNOME Wayland, mutter)
+
+- mutter implements no `zwlr_layer_shell` at all: the bar logs "Failed to
+  initialize layer surface" and renders as a plain window floating mid-screen.
+  gtk4-rs 0.11 exposes no window-position API, so an XWayland bottom-dock
+  fallback is not possible either; docking stays compositor-bound.
+- The Session Lock protocol is unsupported; the lock action uses
+  `loginctl lock-session` instead.
+- Screenshots: `grim`/`scrot` fail (no `wlr-screencopy` on mutter);
+  `gnome-screenshot -f` works and was used to verify every panel.
+- Panels (`--settings`, `--quick`, `--start`, `--panel`, `--clip`) run as
+  plain `gtk::Window`s with their own `MainLoop`: GApplication parses argv and
+  refuses unknown options while another instance holds the application id.
+- `sudo` needs a password on this machine (`sudo -n` fails); `setsid` needs
+  `--fork` from a non-interactive shell.
