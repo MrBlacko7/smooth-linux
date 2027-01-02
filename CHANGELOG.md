@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Clipboard parity**: the stash now goes through the platform layer, so it
+  works on X11 (xclip) as well as Wayland (wl-clipboard); a search field
+  narrows what you copied, Clear all empties the list, and newest lands on
+  top. Night light reads and writes the real GNOME key
+  (`org.gnome.settings-daemon.plugins.color night-light-enabled`).
+
 ## 0.7.4 — 2027-01-01
 
 Parity pass over the whole upstream 0.7.x UI surface:

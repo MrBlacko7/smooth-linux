@@ -37,15 +37,8 @@ fn fire(args: &[&str]) {
 }
 
 fn copy_text(s: &str) {
-    if let Ok(mut child) = Command::new("wl-copy")
-        .stdin(Stdio::piped())
-        .spawn()
-    {
-        if let Some(mut stdin) = child.stdin.take() {
-            use std::io::Write;
-            let _ = stdin.write_all(s.as_bytes());
-        }
-    }
+    // The platform layer picks wl-copy or xclip, so the stash works on X11 too.
+    crate::sys::clipboard_write(s);
 }
 
 fn smooth_dir() -> std::path::PathBuf {
@@ -228,6 +221,13 @@ fn split_time(s: &str) -> (String, String) {
         rest.push_str(w);
     }
     (time, rest)
+}
+
+/// Whether a stash entry answers to the search: empty matches everything,
+/// otherwise a case-insensitive substring.
+fn matches_q(s: &str, q: &str) -> bool {
+    let q = q.trim();
+    q.is_empty() || s.to_lowercase().contains(&q.to_lowercase())
 }
 
 fn clear_box(b: &gtk::Box, held: &Rc<RefCell<Vec<gtk::Widget>>>) {
@@ -419,8 +419,18 @@ pub fn show(sheet: String, clip_first: bool) {
     }
     root.append(&tabs);
 
-    // Stash: what you copied, kept first, then recent; click to copy again, star to keep.
+    // Stash: what you copied, kept first, then recent; click to copy again, star to keep,
+    // type to narrow it — the Win+V list.
     let stash_page = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let search = gtk::Entry::new();
+    search.set_hexpand(true);
+    search.set_placeholder_text(Some("Search what you copied"));
+    let clear_all = gtk::Button::with_label("Clear all");
+    clear_all.add_css_class("flat");
+    let search_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    search_row.append(&search);
+    search_row.append(&clear_all);
+    stash_page.append(&search_row);
     let kept_lbl = gtk::Label::new(Some("Kept"));
     kept_lbl.add_css_class("panel-title");
     kept_lbl.set_halign(gtk::Align::Start);
@@ -440,10 +450,12 @@ pub fn show(sheet: String, clip_first: bool) {
         let (kb, rb) = (kept_box.clone(), recent_box.clone());
         let (kh, rh) = (kept_held.clone(), recent_held.clone());
         let slot = rebuild_slot.clone();
+        let q = search.clone();
         Rc::new(move || {
             clear_box(&kb, &kh);
             clear_box(&rb, &rh);
-            for e in load_stash().iter().rev().take(20) {
+            let query = q.text().to_string();
+            for e in load_stash().iter().filter(|e| matches_q(&e.s, &query)).take(50) {
                 let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
                 row.add_css_class("row");
                 let icon = gtk::Label::new(Some(icon_for(&e.s)));
@@ -503,6 +515,15 @@ pub fn show(sheet: String, clip_first: bool) {
     };
     *rebuild_slot.borrow_mut() = Some(rebuild.clone());
     rebuild();
+
+    // Typing narrows the list; Clear all empties it, the way Win+V does.
+    let rb_search = rebuild.clone();
+    search.connect_changed(move |_| rb_search());
+    let rb_clear = rebuild.clone();
+    clear_all.connect_clicked(move |_| {
+        save_stash(&[]);
+        rb_clear();
+    });
 
     // To-do: tick to finish, type and add.
     let todo_page = gtk::Box::new(gtk::Orientation::Vertical, 4);
@@ -788,7 +809,7 @@ pub fn show(sheet: String, clip_first: bool) {
     let last = Rc::new(RefCell::new(String::new()));
     let last2 = last.clone();
     std::mem::forget(gtk::glib::timeout_add_seconds_local(2, move || {
-        let now = cap(&["wl-paste", "-n"]);
+        let now = crate::sys::clipboard_read().unwrap_or_default();
         if !now.is_empty() && now != *last2.borrow() {
             *last2.borrow_mut() = now.clone();
             let mut v = load_stash();
@@ -812,5 +833,34 @@ pub fn show(sheet: String, clip_first: bool) {
 fn clear_grid(g: &gtk::Grid, held: &Rc<RefCell<Vec<gtk::Widget>>>) {
     for w in held.borrow_mut().drain(..) {
         g.remove(&w);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_narrows_the_stash() {
+        assert!(matches_q("hello world", ""));
+        assert!(matches_q("hello world", "   "));
+        assert!(matches_q("hello world", "WORLD"));
+        assert!(matches_q("hello world", "lo wo"));
+        assert!(!matches_q("hello world", "zebra"));
+        assert!(matches_q("https://smooth.test/a", "https"));
+    }
+
+    #[test]
+    fn split_time_pulls_the_clock_out_of_the_line() {
+        assert_eq!(
+            split_time("lunch 13:00"),
+            ("13:00".to_string(), "lunch".to_string())
+        );
+        assert_eq!(split_time("dentist"), (String::new(), "dentist".to_string()));
+        assert_eq!(
+            split_time("09:30 standup"),
+            ("09:30".to_string(), "standup".to_string())
+        );
+        assert_eq!(split_time("call 7"), (String::new(), "call 7".to_string()));
     }
 }

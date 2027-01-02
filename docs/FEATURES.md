@@ -50,8 +50,8 @@ and works but nothing in the shell UI calls it yet.
 
 | Feature (upstream) | Windows mechanism | Linux mechanism | Status |
 |---|---|---|---|
-| Win+V clipboard list (texts, links, colours, files, pictures) | Win32 clipboard | platform layer done; UI missing | ✅ texts; files/pictures 📋 |
-| Search, pin, picture filter in clipboard | Win32 | `core::search` reused | 📋 |
+| Win+V clipboard list (texts, links, colours, files, pictures) | Win32 clipboard | panel stash; wl-clipboard or xclip | ✅ texts with search, pin, clear all; files/pictures 📋 |
+| Search, pin, picture filter in clipboard | Win32 | panel search field + pin star | ✅ search + pin; picture filter 📋 |
 | Screenshot flies into pill, markup, history | Win32 | `gnome-screenshot`/portal + image crate | 📋 |
 | Start & search (Win key): apps, Steam, settings, files, sums, meanings, web | Win32 | `core::search` + gio apps reused | ✅ panel: search, recent, all apps, web; sums/meanings 📋 |
 | Right-click app: pin, run as admin, file location, uninstall | Win32 | gio AppInfo + portal | 📋 |
