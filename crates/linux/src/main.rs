@@ -7,6 +7,8 @@
 #![allow(dead_code)] // the UI modules are wired up incrementally
 
 mod css;
+mod drag;
+mod glass;
 mod panel;
 mod quick;
 mod settings;
@@ -18,7 +20,6 @@ mod web;
 
 use gtk::prelude::*;
 use smooth_core::config::Config;
-use smooth_shapes::color::{rgb, Palette};
 use std::path::PathBuf;
 
 pub fn config_path() -> PathBuf {
@@ -84,7 +85,11 @@ fn main() {
                     .map(|t| t.name.clone())
                     .unwrap_or_else(|| "(unset)".into())
             );
-            let palette = Palette::new(false, rgb(0x60cdff), 0.7);
+            println!(
+                "look        : theme={:?} season={:?} opacity={:.0}% tint={:.2}",
+                cfg.look.theme, cfg.look.season, cfg.look.opacity, cfg.look.tint
+            );
+            let palette = ui::palette_for(&cfg);
             println!(
                 "palette     : dark={} accent={}",
                 palette.dark,

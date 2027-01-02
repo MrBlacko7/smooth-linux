@@ -256,8 +256,69 @@ fn press(t: Tile) -> Option<bool> {
             fire(&["gnome-control-center", "accessibility"]);
             None
         }
-        Tile::Focus | Tile::Theme | Tile::Vpn | Tile::Hotspot => {
-            fire(&["notify-send", "Smooth", tile_name(t)]);
+        Tile::Focus => {
+            // Focus Assistant on GNOME is do-not-disturb: banners off, and
+            // remember the choice in Smooth's own alerts setting.
+            let banners = sys::gsettings_get("org.gnome.desktop.notifications", "show-banners")
+                .as_deref()
+                != Some("false");
+            sys::gsettings_set(
+                "org.gnome.desktop.notifications",
+                "show-banners",
+                if banners { "false" } else { "true" },
+            );
+            let mut c = Config::load(&crate::config_path());
+            c.alerts.do_not_disturb = !banners;
+            let _ = c.save(&crate::config_path());
+            Some(!banners)
+        }
+        Tile::Theme => {
+            // Cycle Auto -> Dark -> Light -> Auto and persist it.
+            let mut c = Config::load(&crate::config_path());
+            c.look.theme = match c.look.theme {
+                smooth_core::config::Theme::Auto => smooth_core::config::Theme::Dark,
+                smooth_core::config::Theme::Dark => smooth_core::config::Theme::Light,
+                smooth_core::config::Theme::Light => smooth_core::config::Theme::Auto,
+            };
+            let _ = c.save(&crate::config_path());
+            Some(matches!(c.look.theme, smooth_core::config::Theme::Dark))
+        }
+        Tile::Vpn => {
+            if sys::has_bin("nmcli") {
+                let out = cap(&["nmcli", "-t", "-f", "NAME,TYPE,STATE", "connection", "show"]);
+                let vpn = out.lines().find_map(|l| {
+                    let p: Vec<&str> = l.split(':').collect();
+                    (p.len() >= 3 && p[1] == "vpn").then(|| p[0].to_string())
+                });
+                if let Some(name) = vpn {
+                    let active = out.lines().any(|l| {
+                        let p: Vec<&str> = l.split(':').collect();
+                        p.len() >= 3 && p[0] == name && p[2] == "activated"
+                    });
+                    fire(&["nmcli", "connection", if active { "down" } else { "up" }, &name]);
+                    return Some(!active);
+                }
+            }
+            fire(&["notify-send", "Smooth", "No VPN connection configured"]);
+            None
+        }
+        Tile::Hotspot => {
+            if sys::has_bin("nmcli") {
+                let devs = cap(&["nmcli", "-t", "-f", "DEVICE,TYPE", "dev", "status"]);
+                let wifi = devs
+                    .lines()
+                    .find_map(|l| l.split_once(':').filter(|(_, t)| *t == "wifi").map(|(d, _)| d.to_string()));
+                if let Some(dev) = wifi {
+                    let conns = cap(&["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"]);
+                    if let Some(hs) = conns.lines().find_map(|l| l.split_once(':').filter(|(_, t)| *t == "wifi").map(|(n, _)| n.to_string())) {
+                        fire(&["nmcli", "connection", "down", &hs]);
+                        return Some(false);
+                    }
+                    fire(&["nmcli", "dev", "wifi", "hotspot", &dev]);
+                    return Some(true);
+                }
+            }
+            fire(&["notify-send", "Smooth", "Hotspot unavailable"]);
             None
         }
     }
@@ -288,6 +349,7 @@ pub fn show(sheet: String) {
         .title("Smooth")
         .build();
     win.set_decorated(false);
+    crate::drag::make_draggable(&win, &crate::drag::grab_handle());
     win.set_default_size(360, 560);
     win.add_css_class("panel");
     let provider = gtk::CssProvider::new();
@@ -337,14 +399,23 @@ pub fn show(sheet: String) {
         tile.append(&ico);
         tile.append(&col);
         tile.append(&chev);
-        sub_labels.push(sub);
+        sub_labels.push(sub.clone());
         let btn = gtk::Button::new();
         btn.set_child(Some(&tile));
         btn.add_css_class("flat");
         btn.connect_clicked({
             let t = *t;
+            let sub = sub.clone();
+            let tile = tile.clone();
             move |_| {
-                press(t);
+                if let Some(on) = press(t) {
+                    if on {
+                        tile.add_css_class("on");
+                    } else {
+                        tile.remove_css_class("on");
+                    }
+                }
+                sub.set_text(&sub_of(t));
             }
         });
         grid.attach(&btn, (i % 2) as i32, (i / 2) as i32, 1, 1);
@@ -369,8 +440,10 @@ pub fn show(sheet: String) {
         pct.add_css_class("island-dim");
         pct.set_visible(cfg.quick.percent);
         pct_labels.push(pct.clone());
+        let pct2 = pct.clone();
         s.connect_value_changed(move |s| {
             let v = s.value() as u32;
+            pct2.set_text(&format!("{v}%"));
             if set {
                 sys::set_volume(v);
             } else {
@@ -419,10 +492,15 @@ pub fn show(sheet: String) {
         btn.add_css_class("flat");
         btn.connect_clicked({
             let t = *t;
+            let tile = tile.clone();
             move |_| {
                 if let Some(on) = press(t) {
                     // The tile lights while it is on, the way the screenshot's Dark tile does.
-                    let _ = on;
+                    if on {
+                        tile.add_css_class("on");
+                    } else {
+                        tile.remove_css_class("on");
+                    }
                 }
             }
         });
@@ -445,6 +523,11 @@ pub fn show(sheet: String) {
     lock.set_tooltip_text(Some("Lock the screen"));
     lock.connect_clicked(|_| fire(&["loginctl", "lock-session"]));
     foot.append(&lock);
+    let gear = gtk::Button::with_label("⚙");
+    gear.add_css_class("flat");
+    gear.set_tooltip_text(Some("Settings"));
+    gear.connect_clicked(|_| fire(&["smooth", "--settings"]));
+    foot.append(&gear);
     let power_btn = gtk::Button::with_label("⏻");
     power_btn.add_css_class("flat");
     power_btn.set_tooltip_text(Some("Power"));

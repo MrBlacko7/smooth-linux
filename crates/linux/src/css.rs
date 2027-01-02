@@ -17,22 +17,35 @@ fn rgba(c: Color) -> String {
 }
 
 /// `radius` in pixels for islands and panels; the pill is always a full capsule.
+/// `look.opacity` (20–100, default 85) scales every glass surface's alpha,
+/// for the bar and all pop-up windows alike.
 pub fn sheet(p: &Palette, look: &Look, radius: f32, font_px: f32) -> String {
+    let factor = crate::glass::opacity_factor(look.opacity);
+    let sc = |c: Color| crate::glass::scaled_alpha(c, factor);
     let solid = matches!(look.glass, Glass::Solid);
     let (bg0, bg1) = if solid {
-        (rgba(p.solid), rgba(p.solid))
+        (rgba(sc(p.solid)), rgba(sc(p.solid)))
     } else {
-        (rgba(p.tint.0), rgba(p.tint.1))
+        (rgba(sc(p.tint.0)), rgba(sc(p.tint.1)))
     };
-    let hover = if solid { rgba(p.raised) } else { rgba(p.glow) };
+    let hover = if solid { rgba(sc(p.raised)) } else { rgba(sc(p.glow)) };
     let border = match look.border {
         Border::Off => "none".to_string(),
-        Border::Clear => format!("1px solid {}", rgba(p.rim.0.alpha(0.55))),
-        Border::Normal => format!("1px solid {}", rgba(p.rim.1.alpha(0.8))),
+        Border::Clear => format!("1px solid {}", rgba(sc(p.rim.0).alpha(0.55))),
+        Border::Normal => format!("1px solid {}", rgba(sc(p.rim.1).alpha(0.8))),
     };
     let shadow_a = (look.shadows.clamp(0.0, 100.0) / 100.0) * 0.45;
+    // Liquid Glass specular: a bright top edge and soft bottom edge, inside
+    // the glass, layered over the drop shadow.
+    let specular = if radius > 4.0 {
+        "box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.07), ".to_string()
+    } else {
+        String::new()
+    };
     let shadow = if shadow_a > 0.01 {
-        format!("box-shadow: 0 4px 16px rgba(0, 0, 0, {shadow_a:.2}), 0 1px 4px rgba(0, 0, 0, {:.2});", shadow_a * 0.6)
+        format!("{specular}0 4px 16px rgba(0, 0, 0, {shadow_a:.2}), 0 1px 4px rgba(0, 0, 0, {:.2});", shadow_a * 0.6)
+    } else if !specular.is_empty() {
+        format!("box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.07);")
     } else {
         String::new()
     };
@@ -48,6 +61,8 @@ pub fn sheet(p: &Palette, look: &Look, radius: f32, font_px: f32) -> String {
 
     format!(
         r#"
+.drag-handle {{ background: transparent; min-height: 10px; }}
+.drag-handle:hover {{ background: rgba(255, 255, 255, 0.06); }}
 window {{ background: transparent; {font} }}
 window.smooth-bar {{ background: transparent; }}
 .island {{
@@ -134,14 +149,17 @@ levelbar.critical block.filled {{ background: {bad}; }}
 .clock {{ font-size: 30px; font-weight: 700; color: {text}; }}
 .cal-day {{
   min-width: 30px; min-height: 30px; border-radius: 999px;
-  color: {text}; font-size: {smallpx}px;
+  color: {text}; font-size: {smallpx}px; background: transparent; border: none;
 }}
+.cal-day:hover {{ background: {hover}; }}
 .cal-today {{ background: {accent}; color: {on_accent}; font-weight: 700; }}
+.cal-selected {{ outline: 2px solid {accent}; outline-offset: -2px; }}
 .qs-tile {{
   background: {well}; border-radius: {radius}px; border: {border};
   color: {text}; min-height: 52px; padding: 6px 10px;
 }}
 .qs-tile:hover {{ background: {hover}; }}
+.qs-tile.on {{ background: {accent}; color: {on_accent}; }}
 .qs-ico {{
   min-width: 34px; min-height: 34px; border-radius: 999px;
   background: {track}; font-size: 15px;
@@ -166,10 +184,10 @@ scrollbar slider {{ background: {line}; border-radius: 999px; min-width: 5px; }}
         smallpx = (font_px * 0.82).round(),
         text = rgba(p.text),
         dim = rgba(p.dim),
-        well = rgba(p.well),
-        track = rgba(p.track),
-        line = rgba(p.line),
-        accent = rgba(p.accent),
+        well = rgba(sc(p.well)),
+        track = rgba(sc(p.track)),
+        line = rgba(sc(p.line)),
+        accent = rgba(sc(p.accent)),
         on_accent = rgba(p.on_accent),
         good = rgba(p.good),
         warn = rgba(p.warn),

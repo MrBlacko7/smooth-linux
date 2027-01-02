@@ -139,6 +139,12 @@ choice!(
 );
 choice!(Theme { Dark, Light, Auto });
 choice!(
+    /// Seasonal 60-30-10 colour theme (Linux port): `Auto` follows the wallpaper.
+    /// Spring, Summer, Autumn and Winter each set base (60%), secondary (30%)
+    /// and accent (10%) colours for the whole application.
+    Season { Auto, Spring, Summer, Autumn, Winter }
+);
+choice!(
     /// Whether things move: as Windows is told to, in any case, or not at all.
     Animations { Windows, On, Off }
 );
@@ -465,6 +471,11 @@ pub struct Look {
     pub marquee: bool,
     pub saving: Saving,
     pub album_colour: bool,
+    /// Seasonal 60-30-10 palette for the whole application; `Auto` follows the wallpaper.
+    pub season: Season,
+    /// Glass opaqueness for the whole application, in per cent (20–100, default 85).
+    /// Scales the alpha of every glass surface in the bar and all pop-up windows.
+    pub opacity: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1123,6 +1134,8 @@ impl Default for Look {
             saving: Saving::Windows,
             marquee: true,
             album_colour: true,
+            season: Season::Auto,
+            opacity: 85.0,
         }
     }
 }
@@ -1426,6 +1439,11 @@ impl Config {
         if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
             self.look.accent.clear();
         }
+        self.look.opacity = if self.look.opacity.is_finite() {
+            self.look.opacity.clamp(20.0, 100.0).round()
+        } else {
+            85.0
+        };
         self.alerts.seconds = self.alerts.seconds.clamp(2, 60);
         self.home.focus_minutes = self.home.focus_minutes.clamp(1, 240);
         self.home.break_minutes = self.home.break_minutes.clamp(0, 60);
@@ -1501,6 +1519,16 @@ mod tests {
         assert_eq!(new, Config { look: Look { tint: Look::default().tint, ..c.look.clone() }, bar: Bar { hide: Bar::default().hide, ..c.bar.clone() }, ..c.clone() });
         assert_eq!(c.reset(&["bar.pins", "bar.none", "none.at_all"]).bar.pins, None);
         assert_eq!((c.bar.zone(Island::Tray), c.reset(&["bar.order"]).bar.zone(Island::Tray)), (None, Some(Zone::Middle)));
+    }
+    #[test]
+    fn season_and_opacity_round_trip_and_clamp() {
+        let c = Config::parse("[look]\nseason = \"autumn\"\nopacity = 250\n");
+        assert_eq!((c.look.season, c.look.opacity), (Season::Autumn, 100.0));
+        let c = Config::parse("[look]\nseason = \"bogus\"\nopacity = 5\n");
+        assert_eq!((c.look.season, c.look.opacity), (Season::Auto, 20.0));
+        assert_eq!(Config::default().look.opacity, 85.0);
+        let back = Config::parse(&toml::to_string_pretty(&Config::default()).unwrap());
+        assert_eq!(back.look, Look::default());
     }
     #[test]
     fn timers_of_ones_own_stay_sensible() {

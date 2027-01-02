@@ -2,12 +2,9 @@
 //! look, bar, islands and home panel — written to the same `config.toml`.
 
 use gtk::prelude::*;
-use smooth_core::config::{Config, Edge, Glass, Hide, Island, Theme};
+use smooth_core::config::{Config, Edge, Glass, Hide, Island, Season, Theme};
 
-fn config_path() -> std::path::PathBuf {
-    let home = std::env::var("HOME").unwrap_or_default();
-    std::path::Path::new(&home).join(".config/smooth/config.toml")
-}
+use crate::config_path;
 
 const LANGS: &[&str] = &[
     "auto", "en", "id", "ca", "cs", "da", "de", "et", "es", "fr", "hr", "it", "lv", "lt", "hu",
@@ -41,6 +38,8 @@ pub fn show(sheet: String) {
         .title("Smooth settings")
         .build();
     win.set_decorated(false);
+    let handle = crate::drag::grab_handle();
+    crate::drag::make_draggable(&win, &handle);
     win.set_default_size(560, 680);
     win.add_css_class("panel");
     let provider = gtk::CssProvider::new();
@@ -114,6 +113,29 @@ pub fn show(sheet: String) {
         },
     );
     root.append(&row("Theme", &d_theme));
+    // Seasonal 60-30-10 colour theme: base 60%, secondary 30%, accent 10%.
+    let d_season = combo(
+        &[
+            "Auto (wallpaper)",
+            "Spring — Cream / Blush Pink / Sage",
+            "Summer — White / Denim Blue / Coral",
+            "Autumn — Camel / Olive / Rust",
+            "Winter — Charcoal / Ivory / Burgundy",
+        ],
+        match cfg.look.season {
+            Season::Auto => 0,
+            Season::Spring => 1,
+            Season::Summer => 2,
+            Season::Autumn => 3,
+            Season::Winter => 4,
+        },
+    );
+    root.append(&row("Colour theme (60-30-10)", &d_season));
+    let s_opacity = gtk::Scale::with_range(gtk::Orientation::Horizontal, 20.0, 100.0, 1.0);
+    s_opacity.set_digits(0);
+    s_opacity.set_value(cfg.look.opacity.clamp(20.0, 100.0) as f64);
+    s_opacity.set_hexpand(true);
+    root.append(&row("Opaqueness % (whole app)", &s_opacity));
     let d_glass = combo(
         &["Live", "Wallpaper", "Solid"],
         match cfg.look.glass {
@@ -419,13 +441,14 @@ pub fn show(sheet: String) {
     s_remind.set_value(cfg.home.remind_minutes as f64);
     s_remind.set_hexpand(true);
     root.append(&row("Remind every (minutes)", &s_remind));
-    let mut timer_checks: Vec<(usize, gtk::CheckButton)> = Vec::new();
+    let mut timer_scales: Vec<gtk::Scale> = Vec::new();
     for (i, on) in cfg.home.timers.iter().enumerate() {
-        let chk = gtk::CheckButton::new();
-        chk.set_active(*on != 0);
-        chk.set_label(Some(if i == 0 { "First timer" } else { "Second timer" }));
-        root.append(&chk);
-        timer_checks.push((i, chk));
+        let s = gtk::Scale::with_range(gtk::Orientation::Horizontal, 1.0, 180.0, 1.0);
+        s.set_digits(0);
+        s.set_value((*on).clamp(1, 180) as f64);
+        s.set_hexpand(true);
+        root.append(&row(if i == 0 { "First timer (minutes)" } else { "Second timer (minutes)" }, &s));
+        timer_scales.push(s);
     }
     let sw_ring = gtk::Switch::new();
     sw_ring.set_active(cfg.home.ring);
@@ -513,6 +536,14 @@ pub fn show(sheet: String) {
         };
         c.look.accent = e_accent.text().to_string();
         c.look.font = e_font.text().to_string();
+        c.look.season = match d_season.active().unwrap_or(0) {
+            1 => Season::Spring,
+            2 => Season::Summer,
+            3 => Season::Autumn,
+            4 => Season::Winter,
+            _ => Season::Auto,
+        };
+        c.look.opacity = s_opacity.value() as f32;
         c.bar.edge = match d_edge.active().unwrap_or(0) {
             0 => Edge::Bottom,
             1 => Edge::Top,
@@ -607,9 +638,10 @@ pub fn show(sheet: String) {
         c.home.focus_minutes = s_focus.value() as i64;
         c.home.break_minutes = s_break.value() as i64;
         c.home.remind_minutes = s_remind.value() as i64;
-        for (i, chk) in &timer_checks {
-            c.home.timers[*i] = chk.is_active() as i64;
-        }
+        c.home.timers = [
+            timer_scales.first().map_or(5, |s| s.value() as i64),
+            timer_scales.get(1).map_or(15, |s| s.value() as i64),
+        ];
         c.home.ring = sw_ring.is_active();
         c.tools.task_manager = e_task.text().to_string();
         c.tools.file_manager = e_file.text().to_string();

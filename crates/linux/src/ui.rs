@@ -40,10 +40,14 @@ fn accent_of(look: &smooth_core::config::Look) -> Color {
     color::rgb(0x60cdff)
 }
 
-/// The palette for a config: dark or light from the theme, the accent from the setting or the
-/// wallpaper. The bar paints its rings and sparks with this too, so the drawn parts match the
-/// painted ones.
+/// The palette for a config: a seasonal 60-30-10 palette when one is chosen,
+/// else dark or light from the theme, the accent from the setting or the
+/// wallpaper. The bar paints its rings and sparks with this too, so the drawn
+/// parts match the painted ones.
 pub fn palette_for(cfg: &Config) -> Palette {
+    if let Some(sp) = crate::glass::season_palette(cfg.look.season) {
+        return crate::glass::seasonal_palette(sp, cfg.look.tint);
+    }
     let dark = match cfg.look.theme {
         Theme::Dark => true,
         Theme::Light => false,
@@ -101,6 +105,11 @@ pub fn show_bar(app: &gtk::Application, cfg: &Config) {
         .title("Smooth")
         .build();
     win.set_decorated(false);
+    // Drag handle: left-click, hold, move, release moves the bar on
+    // compositors where it is a plain window (GNOME/mutter). On wlroots the
+    // layer-shell anchor owns the position, per the protocol.
+    let bar_handle = crate::drag::grab_handle();
+    crate::drag::make_draggable(&win, &bar_handle);
     win.init_layer_shell();
     let edge = edge_of(cfg.bar.edge);
     win.set_layer(Layer::Bottom);

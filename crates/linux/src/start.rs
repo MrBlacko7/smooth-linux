@@ -53,6 +53,7 @@ pub fn show(sheet: String) {
         .title("Smooth")
         .build();
     win.set_decorated(false);
+    crate::drag::make_draggable(&win, &crate::drag::grab_handle());
     win.set_default_size(620, 560);
     win.add_css_class("panel");
     let provider = gtk::CssProvider::new();

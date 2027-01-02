@@ -242,6 +242,7 @@ pub fn show(sheet: String, clip_first: bool) {
         .title("Smooth")
         .build();
     win.set_decorated(false);
+    crate::drag::make_draggable(&win, &crate::drag::grab_handle());
     win.set_default_size(430, 640);
     win.add_css_class("panel");
     let provider = gtk::CssProvider::new();
@@ -488,6 +489,11 @@ pub fn show(sheet: String, clip_first: bool) {
                 row.append(&copy);
                 row.append(&pin);
                 row.append(&del);
+                // Clicking a row copies it back, the way Win+V puts it where you were typing.
+                let click_s = e.s.clone();
+                let click = gtk::GestureClick::new();
+                click.connect_pressed(move |_, _, _, _| copy_text(&click_s));
+                row.add_controller(click);
                 let held = if e.kept { &kh } else { &rh };
                 let target = if e.kept { &kb } else { &rb };
                 target.append(&row);
@@ -550,7 +556,7 @@ pub fn show(sheet: String, clip_first: bool) {
     };
     let rb_todo = rebuild_todo.clone();
     let en2 = entry.clone();
-    add.connect_clicked(move |_| {
+    let do_add = std::rc::Rc::new(move || {
         let t = en2.text().to_string();
         if t.trim().is_empty() {
             return;
@@ -561,6 +567,10 @@ pub fn show(sheet: String, clip_first: bool) {
         en2.set_text("");
         rb_todo();
     });
+    let do_add2 = do_add.clone();
+    add.connect_clicked(move |_| do_add2());
+    let do_add3 = do_add.clone();
+    entry.connect_activate(move |_| do_add3());
     rebuild_todo();
 
     // Notifications: the empty state until something lands.
@@ -594,18 +604,21 @@ pub fn show(sheet: String, clip_first: bool) {
     cal_box.append(&grid);
     let grid_held: Rc<RefCell<Vec<gtk::Widget>>> = Rc::new(RefCell::new(Vec::new()));
     let month = Rc::new(RefCell::new(chrono::Local::now().date_naive()));
+    let selected = Rc::new(RefCell::new(chrono::Local::now().date_naive()));
+    let rebuild_events_slot: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let rebuild_cal = {
         let g = grid.clone();
         let ml = month_lbl.clone();
         let m = month.clone();
+        let sel = selected.clone();
+        let ev_slot = rebuild_events_slot.clone();
         let gh = grid_held.clone();
         Rc::new(move || {
             clear_grid(&g, &gh);
             let first = *m.borrow();
             ml.set_text(&first.format("%B %Y").to_string());
             let today = chrono::Local::now().date_naive();
-            let row = 1;
-            let _ = row;
+            let chosen = *sel.borrow();
             for (i, wd) in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].iter().enumerate() {
                 let l = gtk::Label::new(Some(wd));
                 l.add_css_class("island-dim");
@@ -620,13 +633,26 @@ pub fn show(sheet: String, clip_first: bool) {
             for n in 1..=days {
                 let idx = lead + n as i32 - 1;
                 let date = first.checked_add_signed(chrono::Duration::days((n - 1) as i64));
-                let l = gtk::Label::new(Some(&n.to_string()));
-                l.add_css_class("cal-day");
+                let btn = gtk::Button::with_label(&n.to_string());
+                btn.add_css_class("cal-day");
                 if date == Some(today) {
-                    l.add_css_class("cal-today");
+                    btn.add_css_class("cal-today");
                 }
-                g.attach(&l, idx % 7, 1 + idx / 7, 1, 1);
-                gh.borrow_mut().push(l.into());
+                if date == Some(chosen) {
+                    btn.add_css_class("cal-selected");
+                }
+                if let Some(d) = date {
+                    let sel2 = sel.clone();
+                    let ev = ev_slot.clone();
+                    btn.connect_clicked(move |_| {
+                        *sel2.borrow_mut() = d;
+                        if let Some(f) = ev.borrow().as_ref() {
+                            f();
+                        }
+                    });
+                }
+                g.attach(&btn, idx % 7, 1 + idx / 7, 1, 1);
+                gh.borrow_mut().push(btn.into());
             }
         })
     };
@@ -678,11 +704,12 @@ pub fn show(sheet: String, clip_first: bool) {
     let rebuild_events = {
         let eb = ev_box.clone();
         let eh = ev_held.clone();
+        let sel = selected.clone();
         let slot: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let slot2 = slot.clone();
         let closure = Rc::new(move || {
             clear_box(&eb, &eh);
-            let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+            let today = sel.borrow().format("%Y-%m-%d").to_string();
             let all = load_events();
             let mut todays: Vec<&Event> = all.iter().filter(|e| e.day == today).collect();
             todays.sort_by(|a, b| a.time.cmp(&b.time));
@@ -701,9 +728,10 @@ pub fn show(sheet: String, clip_first: bool) {
                 let del = gtk::Button::with_label("×");
                 del.add_css_class("flat");
                 let t2 = e.title.clone();
+                let sel3 = sel.clone();
                 let slot3 = slot2.clone();
                 del.connect_clicked(move |_| {
-                    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    let today = sel3.borrow().format("%Y-%m-%d").to_string();
                     let mut v = load_events();
                     v.retain(|x| !(x.day == today && x.title == t2));
                     save_events(&v);
@@ -719,10 +747,12 @@ pub fn show(sheet: String, clip_first: bool) {
             }
         });
         *slot.borrow_mut() = Some(closure.clone());
+        *rebuild_events_slot.borrow_mut() = Some(closure.clone());
         closure
     };
     let rb_ev = rebuild_events.clone();
     let ev2 = ev_entry.clone();
+    let sel2 = selected.clone();
     let add_ev = move || {
         let text = ev2.text().to_string();
         if text.trim().is_empty() {
@@ -734,7 +764,7 @@ pub fn show(sheet: String, clip_first: bool) {
         }
         let mut v = load_events();
         v.push(Event {
-            day: chrono::Local::now().format("%Y-%m-%d").to_string(),
+            day: sel2.borrow().format("%Y-%m-%d").to_string(),
             time,
             title,
         });
