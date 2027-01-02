@@ -72,13 +72,15 @@ pub fn set_dark(dark: bool) {
 }
 
 pub fn night_light() -> bool {
-    gsettings_get("org.gnome.desktop.interface", "enable-night-light").as_deref() == Some("true")
+    gsettings_get("org.gnome.settings-daemon.plugins.color", "night-light-enabled")
+        .as_deref()
+        == Some("true")
 }
 
 pub fn set_night_light(on: bool) {
     gsettings_set(
-        "org.gnome.desktop.interface",
-        "enable-night-light",
+        "org.gnome.settings-daemon.plugins.color",
+        "night-light-enabled",
         if on { "true" } else { "false" },
     );
 }
